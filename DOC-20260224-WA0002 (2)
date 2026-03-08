@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sumon Medical BookSell - Pro Order Management</title>
+
+<style>
+/* গ্লোবাল স্টাইল */
+body { margin:0; font-family: 'Segoe UI', Arial, sans-serif; background:#f4f7f6; color: #333; scroll-behavior: smooth; }
+header { background:#0d6efd; color:#fff; padding:12px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+.logo { font-size: 20px; font-weight: bold; }
+
+/* হিরো সেকশন */
+.hero {
+    height: 200px;
+    background: linear-gradient(rgba(13, 110, 253, 0.8), rgba(0, 0, 0, 0.7)), 
+                url('https://images.unsplash.com/photo-1581056771107-24ca5f033842?auto=format&fit=crop&w=1350&q=80');
+    background-size: cover; background-position: center;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; color: white; padding: 0 20px;
+}
+
+/* বইয়ের গ্রিড (পাশাপাশি ছোট কার্ড) */
+.container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+.books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+@media (max-width: 600px) { .books-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+
+.book-card { 
+    background: white; padding: 10px; border-radius: 12px; text-align: center; 
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05); border: 1px solid #eee; transition: 0.3s;
+}
+.book-card img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; }
+.book-card h3 { font-size: 14px; margin: 5px 0; height: 35px; overflow: hidden; }
+.book-card p { font-size: 16px; color: #28a745; font-weight: bold; }
+
+.btn-add { background: #0d6efd; color: white; border: none; padding: 8px; width: 100%; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+
+/* সাইড কার্ট প্যানেল */
+.cart-panel { 
+    position: fixed; right: 15px; bottom: 15px; background: white; 
+    padding: 15px; border-radius: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); 
+    width: 290px; z-index: 100; border: 2px solid #0d6efd; display: none;
+}
+.cart-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+.cart-item img { width: 40px; height: 55px; object-fit: cover; border-radius: 4px; }
+.cart-item-info { flex: 1; }
+.cart-item-info h4 { margin: 0; font-size: 12px; }
+.qty-controls { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.qty-btn { background: #e9ecef; border: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-weight: bold; }
+
+/* অ্যাডমিন সেকশন */
+.admin-section { background: #fff; margin: 20px auto; max-width: 1150px; padding: 25px; border-radius: 15px; display: none; border: 2px solid #0d6efd; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 15px; }
+th, td { border: 1px solid #ddd; padding: 10px; text-align: center; vertical-align: middle; }
+th { background: #0d6efd; color: white; }
+
+/* অর্ডার আইটেম লিস্ট ইন টেবিল */
+.admin-order-item { display: flex; align-items: center; gap: 8px; background: #f9f9f9; padding: 5px; border-radius: 5px; margin-bottom: 4px; border: 1px solid #eee; }
+.admin-order-item img { width: 30px; height: 40px; object-fit: cover; border-radius: 3px; }
+.qty-badge { background: #ffc107; color: #000; padding: 2px 6px; border-radius: 10px; font-weight: bold; font-size: 10px; }
+
+footer { background: #222; color: #ccc; text-align: center; padding: 30px; margin-top: 50px; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">📚 সুমন মেডিকেল বুকসেল</div>
+  <button onclick="authAdmin()" style="background:#ffc107; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;">Admin Login</button>
+</header>
+
+<section class="hero">
+  <h1>সুমন মেডিকেল বুকসেল</h1>
+  <p>আপনার সকল মেডিকেল বই এখন এক ক্লিকে</p>
+</section>
+
+<!-- অ্যাডমিন প্যানেল -->
+<div class="admin-section" id="adminPanel">
+  <div style="margin-bottom:15px;">
+    <button onclick="showTab('addTab')" style="padding:10px; cursor:pointer;">বই যোগ করুন</button>
+    <button onclick="showTab('orderTab')" style="padding:10px; cursor:pointer;">অর্ডার লিস্ট দেখুন 📥</button>
+    <button onclick="location.reload()" style="float:right; background:red; color:white; border:none; padding:5px 15px; border-radius:5px; cursor:pointer;">Exit</button>
+  </div>
+  
+  <div id="addTab">
+    <h3>নতুন বই পোস্ট</h3>
+    <input type="text" id="bookName" placeholder="বইয়ের নাম" style="width:250px; padding:8px;"><br><br>
+    <input type="number" id="bookPrice" placeholder="দাম" style="width:250px; padding:8px;"><br><br>
+    <input type="file" onchange="encodeImg(this)"><br><br>
+    <button onclick="saveBook()" style="background:green; color:white; border:none; padding:10px 25px; border-radius:5px; cursor:pointer; font-weight:bold;">সেভ করুন</button>
+  </div>
+
+  <div id="orderTab" style="display:none;">
+    <h3>কাস্টমার অর্ডার রিপোর্ট</h3>
+    <div style="overflow-x:auto;">
+        <table id="ordTable"></table>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <h2 style="border-left: 5px solid #0d6efd; padding-left:10px; font-size: 18px; margin-bottom: 20px;">আমাদের কালেকশন</h2>
+  <div class="books-grid" id="bookGrid"></div>
+</div>
+
+<!-- কার্ট প্যানেল -->
+<div class="cart-panel" id="cartPanel">
+    <h3 style="margin:0 0 10px 0; font-size: 16px; color: #0d6efd;">🛒 আপনার শপিং ব্যাগ</h3>
+    <div id="cartItemsList"></div>
+    <div style="margin-top:10px; font-weight:bold; border-top:1px solid #ddd; padding-top:10px; display:flex; justify-content: space-between;">
+        <span>মোট দাম:</span> <span>৳<span id="cartTotal">0</span></span>
+    </div>
+    <button onclick="openCheckout()" style="background:#28a745; color:white; border:none; padding:10px; width:100%; border-radius:8px; margin-top:10px; cursor:pointer; font-weight:bold;">অর্ডার করুন</button>
+</div>
+
+<!-- চেকআউট মোডাল -->
+<div id="checkoutModal" style="display:none; position:fixed; z-index:2000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.8); overflow-y:auto;">
+  <div style="background:#fff; margin:10% auto; padding:25px; width:85%; max-width:400px; border-radius:15px; text-align:center;">
+    <h3>ডেলিভারি তথ্য</h3>
+    <input type="text" id="custName" placeholder="আপনার নাম" style="width:90%; padding:10px; margin-bottom:10px;"><br>
+    <input type="number" id="custPhone" placeholder="মোবাইল নাম্বার" style="width:90%; padding:10px; margin-bottom:10px;"><br>
+    <input type="text" id="custAddress" placeholder="পূর্ণ ঠিকানা" style="width:90%; padding:10px; margin-bottom:10px;"><br>
+    <button onclick="placeOrder()" style="background:#0d6efd; color:white; padding:12px; width:95%; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">অর্ডার প্লেস করুন</button>
+    <p onclick="document.getElementById('checkoutModal').style.display='none'" style="color:red; cursor:pointer; margin-top:15px; font-size:13px;">বাতিল</p>
+  </div>
+</div>
+
+<footer>
+  <p>© 2024 সুমন মেডিকেল বুকসেল | হেল্পলাইন: 01XXXXXXXXX</p>
+</footer>
+
+<script>
+let books = JSON.parse(localStorage.getItem('sm_books')) || [];
+let orders = JSON.parse(localStorage.getItem('sm_orders')) || [];
+let cart = []; 
+
+function renderShop() {
+    const grid = document.getElementById('bookGrid');
+    grid.innerHTML = books.map((b, i) => `
+        <div class="book-card">
+            <img src="${b.img}">
+            <h3>${b.name}</h3>
+            <p>৳${b.price}</p>
+            <button class="btn-add" onclick="addToCart(${i})">কার্টে যোগ করুন</button>
+        </div>
+    `).join('');
+}
+
+// কার্ট লজিক (+/- সহ)
+function addToCart(index) {
+    const book = books[index];
+    const existing = cart.find(item => item.name === book.name);
+    if (existing) {
+        existing.qty++;
+    } else {
+        cart.push({ ...book, qty: 1 });
+    }
+    renderCart();
+}
+
+function changeQty(name, delta) {
+    const item = cart.find(it => it.name === name);
+    if (item) {
+        item.qty += delta;
+        if (item.qty <= 0) cart = cart.filter(it => it.name !== name);
+    }
+    renderCart();
+}
+
+function renderCart() {
+    const panel = document.getElementById('cartPanel');
+    const list = document.getElementById('cartItemsList');
+    const totalEl = document.getElementById('cartTotal');
+    if (cart.length === 0) { panel.style.display = 'none'; return; }
+
+    panel.style.display = 'block';
+    let total = 0;
+    list.innerHTML = cart.map(item => {
+        total += item.price * item.qty;
+        return `
+            <div class="cart-item">
+                <img src="${item.img}">
+                <div class="cart-item-info">
+                    <h4>${item.name}</h4>
+                    <div style="font-size:11px; color:green;">৳${item.price}</div>
+                    <div class="qty-controls">
+                        <button class="qty-btn" onclick="changeQty('${item.name}', -1)">-</button>
+                        <span>${item.qty}</span>
+                        <button class="qty-btn" onclick="changeQty('${item.name}', 1)">+</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    totalEl.innerText = total;
+}
+
+// ফাইনাল অর্ডার
+function placeOrder() {
+    const name = document.getElementById('custName').value;
+    const phone = document.getElementById('custPhone').value;
+    const addr = document.getElementById('custAddress').value;
+    if(!name || !phone || !addr) return alert("সব তথ্য সঠিকভাবে দিন");
+
+    const trxCode = "SM-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+    orders.push({ 
+        trx: trxCode, 
+        date: new Date().toLocaleString('bn-BD'), 
+        name, phone, addr, 
+        items: JSON.parse(JSON.stringify(cart)), // ডিপ কপি যাতে পরে সমস্যা না হয়
+        total: document.getElementById('cartTotal').innerText 
+    });
+    
+    localStorage.setItem('sm_orders', JSON.stringify(orders));
+    alert("অর্ডার সফল! আপনার ট্রানজেকশন কোড: " + trxCode);
+    cart = []; renderCart();
+    document.getElementById('checkoutModal').style.display = 'none';
+}
+
+// অ্যাডমিন প্যানেল রেন্ডার
+function showTab(id) {
+    document.getElementById('addTab').style.display = id === 'addTab' ? 'block' : 'none';
+    document.getElementById('orderTab').style.display = id === 'orderTab' ? 'block' : 'none';
+    if(id === 'orderTab') renderOrders();
+}
+
+function renderOrders() {
+    const table = document.getElementById('ordTable');
+    if(orders.length === 0) { table.innerHTML = "<tr><td>কোনো অর্ডার নেই</td></tr>"; return; }
+
+    table.innerHTML = `<tr>
+        <th>Trx কোড</th>
+        <th>কাস্টমার তথ্য</th>
+        <th>অর্ডার করা বই ও পরিমাণ</th>
+        <th>মোট টাকা</th>
+        <th>অ্যাকশন</th>
+    </tr>` + 
+    orders.map((o, index) => `<tr>
+        <td style="color:blue; font-weight:bold;">${o.trx}</td>
+        <td style="text-align:left;"><b>${o.name}</b><br>${o.phone}<br><small>${o.addr}</small></td>
+        <td>
+            ${o.items.map(it => `
+                <div class="admin-order-item">
+                    <img src="${it.img}">
+                    <span style="font-size:11px;">${it.name}</span>
+                    <span class="qty-badge">x${it.qty}</span>
+                </div>
+            `).join('')}
+        </td>
+        <td style="font-weight:bold; color:green;">৳${o.total}</td>
+        <td><button onclick="deleteOrder(${index})" style="background:red; color:white; border:none; padding:5px; border-radius:3px; cursor:pointer;">মুছুন</button></td>
+    </tr>`).join('');
+}
+
+function deleteOrder(i) {
+    if(confirm("অর্ডারটি মুছে ফেলতে চান?")) {
+        orders.splice(i, 1);
+        localStorage.setItem('sm_orders', JSON.stringify(orders));
+        renderOrders();
+    }
+}
+
+let tempImg = "";
+function encodeImg(input) {
+    const reader = new FileReader();
+    reader.onload = () => tempImg = reader.result;
+    reader.readAsDataURL(input.files[0]);
+}
+
+function saveBook() {
+    const name = document.getElementById('bookName').value;
+    const price = document.getElementById('bookPrice').value;
+    if(!name || !price || !tempImg) return alert("বইয়ের নাম, দাম এবং ছবি দিন");
+    books.push({name, price: parseInt(price), img: tempImg});
+    localStorage.setItem('sm_books', JSON.stringify(books));
+    alert("বই সফলভাবে যোগ করা হয়েছে!");
+    location.reload();
+}
+
+function authAdmin() { if(prompt("পাসওয়ার্ড?") === "1234") document.getElementById('adminPanel').style.display = 'block'; }
+function openCheckout() { document.getElementById('checkoutModal').style.display = 'block'; }
+
+renderShop();
+</script>
+
+</body>
+</html>
